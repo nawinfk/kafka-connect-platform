@@ -1,0 +1,110 @@
+{{- $ns := .Values.global.namespace -}}
+{{- $bootstrap := .Values.confluentCloud.bootstrapServers -}}
+{{- $authSecret := .Values.confluentCloud.kafkaAuthSecretName -}}
+
+{{- if .Values.connectClusters.cdc.enabled }}
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaConnect
+metadata:
+  name: {{ .Values.connectClusters.cdc.name }}
+  namespace: {{ $ns }}
+  annotations:
+    strimzi.io/use-connector-resources: "true"
+spec:
+  replicas: {{ .Values.connectClusters.cdc.replicas }}
+  bootstrapServers: "{{ $bootstrap }}"
+  image: "{{ .Values.connectClusters.cdc.image }}"
+  authentication:
+    type: plain
+    username: ${secrets:{{ $ns }}/{{ $authSecret }}:KAFKA_API_KEY}
+    password: ${secrets:{{ $ns }}/{{ $authSecret }}:KAFKA_API_SECRET}
+  config:
+    group.id: "{{ .Values.connectClusters.cdc.groupId }}"
+
+    config.storage.topic: "{{ .Values.connectClusters.cdc.internalTopicsPrefix }}-configs"
+    offset.storage.topic: "{{ .Values.connectClusters.cdc.internalTopicsPrefix }}-offsets"
+    status.storage.topic: "{{ .Values.connectClusters.cdc.internalTopicsPrefix }}-status"
+
+    security.protocol: "SASL_SSL"
+    sasl.mechanism: "PLAIN"
+    sasl.jaas.config: >
+      org.apache.kafka.common.security.plain.PlainLoginModule required
+      username="${secrets:{{ $ns }}/{{ $authSecret }}:KAFKA_API_KEY}"
+      password="${secrets:{{ $ns }}/{{ $authSecret }}:KAFKA_API_SECRET}";
+
+    key.converter: "org.apache.kafka.connect.storage.StringConverter"
+    value.converter: "org.apache.kafka.connect.json.JsonConverter"
+    value.converter.schemas.enable: false
+
+    offset.flush.interval.ms: 10000
+  resources:
+    requests:
+      cpu: "{{ .Values.connectClusters.cdc.resources.requests.cpu }}"
+      memory: "{{ .Values.connectClusters.cdc.resources.requests.memory }}"
+    limits:
+      cpu: "{{ .Values.connectClusters.cdc.resources.limits.cpu }}"
+      memory: "{{ .Values.connectClusters.cdc.resources.limits.memory }}"
+  jvmOptions:
+    -Xms: "{{ .Values.connectClusters.cdc.jvm.xms }}"
+    -Xmx: "{{ .Values.connectClusters.cdc.jvm.xmx }}"
+  template:
+    pod:
+      {{- if .Values.global.imagePullSecret.enabled }}
+      imagePullSecrets:
+        - name: {{ .Values.global.imagePullSecret.name }}
+      {{- end }}
+---
+{{- end }}
+
+{{- if .Values.connectClusters.sink.enabled }}
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaConnect
+metadata:
+  name: {{ .Values.connectClusters.sink.name }}
+  namespace: {{ $ns }}
+  annotations:
+    strimzi.io/use-connector-resources: "true"
+spec:
+  replicas: {{ .Values.connectClusters.sink.replicas }}
+  bootstrapServers: "{{ $bootstrap }}"
+  image: "{{ .Values.connectClusters.sink.image }}"
+  authentication:
+    type: plain
+    username: ${secrets:{{ $ns }}/{{ $authSecret }}:KAFKA_API_KEY}
+    password: ${secrets:{{ $ns }}/{{ $authSecret }}:KAFKA_API_SECRET}
+  config:
+    group.id: "{{ .Values.connectClusters.sink.groupId }}"
+
+    config.storage.topic: "{{ .Values.connectClusters.sink.internalTopicsPrefix }}-configs"
+    offset.storage.topic: "{{ .Values.connectClusters.sink.internalTopicsPrefix }}-offsets"
+    status.storage.topic: "{{ .Values.connectClusters.sink.internalTopicsPrefix }}-status"
+
+    security.protocol: "SASL_SSL"
+    sasl.mechanism: "PLAIN"
+    sasl.jaas.config: >
+      org.apache.kafka.common.security.plain.PlainLoginModule required
+      username="${secrets:{{ $ns }}/{{ $authSecret }}:KAFKA_API_KEY}"
+      password="${secrets:{{ $ns }}/{{ $authSecret }}:KAFKA_API_SECRET}";
+
+    key.converter: "org.apache.kafka.connect.storage.StringConverter"
+    value.converter: "org.apache.kafka.connect.json.JsonConverter"
+    value.converter.schemas.enable: false
+
+    offset.flush.interval.ms: 10000
+  resources:
+    requests:
+      cpu: "{{ .Values.connectClusters.sink.resources.requests.cpu }}"
+      memory: "{{ .Values.connectClusters.sink.resources.requests.memory }}"
+    limits:
+      cpu: "{{ .Values.connectClusters.sink.resources.limits.cpu }}"
+      memory: "{{ .Values.connectClusters.sink.resources.limits.memory }}"
+  jvmOptions:
+    -Xms: "{{ .Values.connectClusters.sink.jvm.xms }}"
+    -Xmx: "{{ .Values.connectClusters.sink.jvm.xmx }}"
+  template:
+    pod:
+      {{- if .Values.global.imagePullSecret.enabled }}
+      imagePullSecrets:
+        - name: {{ .Values.global.imagePullSecret.name }}
+      {{- end }}
+{{- end }}

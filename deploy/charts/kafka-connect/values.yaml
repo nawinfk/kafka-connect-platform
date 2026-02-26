@@ -1,0 +1,52 @@
+global:
+  namespace: kafka-connect
+
+  # If you use private DockerHub images, set these and enable imagePullSecret
+  imagePullSecret:
+    enabled: false
+    name: dockerhub-creds
+    dockerServer: https://index.docker.io/v1/
+    dockerUsername: ""
+    dockerPassword: ""
+    dockerEmail: ""
+
+confluentCloud:
+  bootstrapServers: ""   # pkc-xxxxx...:9092
+  kafkaAuthSecretName: ccloud-kafka-auth  # must exist in namespace
+
+connectClusters:
+  cdc:
+    enabled: true
+    name: connect-cdc-prod
+    replicas: 3
+    image: ""            # navdocker89/connect-cdc-prod:TAG
+    groupId: connect-cdc-prod
+    internalTopicsPrefix: _connect-cdc-prod
+    resources:
+      requests:
+        cpu: "1"
+        memory: "4Gi"
+      limits:
+        cpu: "4"
+        memory: "8Gi"
+    jvm:
+      xms: "2g"
+      xmx: "6g"
+
+  sink:
+    enabled: true
+    name: connect-sink-prod
+    replicas: 3
+    image: ""            # navdocker89/connect-sink-prod:TAG
+    groupId: connect-sink-prod
+    internalTopicsPrefix: _connect-sink-prod
+    resources:
+      requests:
+        cpu: "500m"
+        memory: "2Gi"
+      limits:
+        cpu: "2"
+        memory: "4Gi"
+    jvm:
+      xms: "1g"
+      xmx: "3g"
